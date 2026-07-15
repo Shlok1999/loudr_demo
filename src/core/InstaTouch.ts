@@ -273,9 +273,20 @@ export class InstaTouch {
                     resolve(body);
                 }
             } catch (error) {
+                console.error(`[InstaTouch] Request to "${uri}" failed:`, error.message || error);
+                if (error.response) {
+                    console.error(`[InstaTouch] Response Status: ${error.response.statusCode}`);
+                    console.error(`[InstaTouch] Response Headers:`, JSON.stringify(error.response.headers));
+                    if (error.response.body) {
+                        const bodyStr = typeof error.response.body === 'string' 
+                            ? error.response.body 
+                            : JSON.stringify(error.response.body);
+                        console.error(`[InstaTouch] Response Body: ${bodyStr.slice(0, 1000)}`);
+                    }
+                }
                 if (error.name === 'StatusCodeError') {
-                    if (error.response.headers['content-type'].indexOf('application/json') > -1) {
-                        if (error.response.body.status === 'fail') {
+                    if (error.response && error.response.headers && error.response.headers['content-type'] && error.response.headers['content-type'].indexOf('application/json') > -1) {
+                        if (error.response.body && error.response.body.status === 'fail') {
                             this.auth_error = true;
                         }
                     }

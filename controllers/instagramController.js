@@ -26,8 +26,11 @@ exports.proxyImage = (req, res) => {
 };
 
 exports.profile = async (req, res) => {
+    const username = req.params.username;
+    const session = req.headers['x-session-id'] || req.query.sessionid;
+    console.log(`[instagramController] GET /instagram/${username} - Session ID Present: ${!!session}`);
+    
     try {
-        const session = req.headers['x-session-id'] || req.query.sessionid;
         const options = {};
         if (session) {
             let cleanSession = session;
@@ -36,10 +39,10 @@ exports.profile = async (req, res) => {
             }
             options.session = `sessionid=${encodeURIComponent(decodeURIComponent(cleanSession))}`;
         }
-        const data = await service.getProfile(req.params.username, options);
-
+        const data = await service.getProfile(username, options);
         res.json(data);
     } catch (err) {
+        console.error(`[instagramController] GET /instagram/${username} failed:`, err.message || err, err.stack);
         res.status(500).json({
             error: err.message || err
         });
@@ -47,8 +50,11 @@ exports.profile = async (req, res) => {
 };
 
 exports.posts = async (req, res) => {
+    const username = req.params.username;
+    const session = req.headers['x-session-id'] || req.query.sessionid;
+    console.log(`[instagramController] GET /instagram/${username}/posts - Session ID Present: ${!!session}`);
+
     try {
-        const session = req.headers['x-session-id'] || req.query.sessionid;
         const options = {};
         if (session) {
             let cleanSession = session;
@@ -57,10 +63,10 @@ exports.posts = async (req, res) => {
             }
             options.session = `sessionid=${encodeURIComponent(decodeURIComponent(cleanSession))}`;
         }
-        const data = await service.getPosts(req.params.username, options);
-
+        const data = await service.getPosts(username, options);
         res.json(data);
     } catch (err) {
+        console.error(`[instagramController] GET /instagram/${username}/posts failed:`, err.message || err, err.stack);
         res.status(500).json({
             error: err.message || err
         });
@@ -68,8 +74,11 @@ exports.posts = async (req, res) => {
 };
 
 exports.comments = async (req, res) => {
+    const shortcode = req.params.shortcode;
+    const session = req.headers['x-session-id'] || req.query.sessionid;
+    console.log(`[instagramController] GET /instagram/post/${shortcode}/comments - Session ID Present: ${!!session}`);
+
     try {
-        const session = req.headers['x-session-id'] || req.query.sessionid;
         const options = {
             count: req.query.count ? parseInt(req.query.count, 10) : 24
         };
@@ -80,10 +89,10 @@ exports.comments = async (req, res) => {
             }
             options.session = `sessionid=${encodeURIComponent(decodeURIComponent(cleanSession))}`;
         }
-        const data = await service.getComments(req.params.shortcode, options);
-
+        const data = await service.getComments(shortcode, options);
         res.json(data);
     } catch (err) {
+        console.error(`[instagramController] GET /instagram/post/${shortcode}/comments failed:`, err.message || err, err.stack);
         res.status(500).json({
             error: err.message || err
         });
