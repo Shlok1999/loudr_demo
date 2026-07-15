@@ -11,7 +11,7 @@ exports.signup = async (req, res) => {
             return res.status(400).json({ error: "Missing required fields: uid, email" });
         }
 
-        const user = dbService.createUser({ uid, email, name });
+        const user = await dbService.createUser({ uid, email, name });
         const token = jwt.sign({ uid: user.uid, email: user.email }, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
 
         res.json({ token, user });
@@ -27,10 +27,10 @@ exports.login = async (req, res) => {
             return res.status(400).json({ error: "Missing required fields: uid, email" });
         }
 
-        let user = dbService.findUserByUid(uid);
+        let user = await dbService.findUserByUid(uid);
         if (!user) {
             // Auto-sync/register if the user registered on Firebase but local database record is missing
-            user = dbService.createUser({ uid, email, name });
+            user = await dbService.createUser({ uid, email, name });
         }
 
         const token = jwt.sign({ uid: user.uid, email: user.email }, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });

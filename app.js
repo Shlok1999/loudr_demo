@@ -25,22 +25,50 @@ if (fs.existsSync(envPath)) {
 }
 
 const express = require("express");
+const mongoose = require("mongoose");
 const instagramRoutes = require("./routes/instagram");
+const authRoutes = require("./routes/auth");
+const authMiddleware = require("./middleware/authMiddleware");
+
+// Connect to MongoDB Atlas
+const MONGODB_URI = process.env.MONGODB_URI;
+if (!MONGODB_URI) {
+    console.error("Critical: MONGODB_URI is missing from environment variables!");
+    process.exit(1);
+}
+
+mongoose.connect(MONGODB_URI)
+    .then(() => console.log("Connected to MongoDB Atlas successfully"))
+    .catch((err) => {
+        console.error("MongoDB Atlas connection failed:", err);
+        process.exit(1);
+    });
 
 const app = express();
 
 app.use(express.json());
 
-// Enable CORS
+// Enable CORS with authorization header support
 app.use((req, res, next) => {
     res.header("Access-Control-Allow-Origin", "*");
-    res.header("Access-Control-Allow-Headers", "Origin, X-Requested-With, Content-Type, Accept, x-session-id");
+    res.header("Access-Control-Allow-Headers", "Origin, X-Requested-With, Content-Type, Accept, x-session-id, authorization");
     next();
 });
 
 app.use(express.static("public"));
 
-app.use("/instagram", instagramRoutes);
+// Config route to securely fetch client-side Firebase credentials
+app.get("/config/firebase", (req, res) => {
+    res.json({
+        apiKey: process.env.FIREBASE_API_KEY || "",
+        authDomain: process.env.FIREBASE_AUTH_DOMAIN || "",
+        projectId: process.env.FIREBASE_PROJECT_ID || "",
+        appId: process.env.FIREBASE_APP_ID || ""
+    });
+});
+
+app.use("/auth", authRoutes);
+app.use("/instagram", authMiddleware, instagramRoutes);
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {

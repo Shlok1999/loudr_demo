@@ -17,6 +17,12 @@
     <link rel="stylesheet" href="style.css">
     <!-- FontAwesome for icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        // Check authentication token BEFORE rendering page body
+        if (!localStorage.getItem("loudr_token")) {
+            window.location.href = "auth.html";
+        }
+    </script>
 </head>
 
 <body>
@@ -24,40 +30,8 @@
     <div class="bg-glow bg-glow-1"></div>
     <div class="bg-glow bg-glow-2"></div>
 
-    <!-- Login Screen -->
-    <div id="login-screen" class="login-screen-container hidden">
-        <div class="login-card">
-            <div class="login-brand">
-                <i class="fa-solid fa-bolt login-brand-icon"></i>
-                <h1 class="login-brand-title">Loudr.io</h1>
-            </div>
-            <p class="login-subtitle">Instagram Analytics Hub</p>
-            
-            <form id="login-form" class="login-form" onsubmit="handleLoginSubmit(event)">
-                <div class="input-group">
-                    <label for="login-password" class="field-label">Access Password</label>
-                    <div class="input-wrapper">
-                        <i class="fa-solid fa-lock field-icon"></i>
-                        <input type="password" id="login-password" class="text-input" placeholder="Enter access password..." required>
-                        <i class="fa-regular fa-eye-slash toggle-login-password" id="toggle-login-pwd" onclick="toggleLoginPasswordVisible()"></i>
-                    </div>
-                </div>
-                
-                <div id="login-error-msg" class="login-error-msg hidden">
-                    <i class="fa-solid fa-triangle-exclamation"></i>
-                    <span id="login-error-text">Invalid Password</span>
-                </div>
-                
-                <button type="submit" id="login-submit-btn" class="login-btn">
-                    <span>Sign In</span>
-                    <div class="btn-loader hidden" id="login-btn-loader"></div>
-                </button>
-            </form>
-        </div>
-    </div>
-
     <!-- Main Dashboard -->
-    <div id="main-dashboard" class="hidden">
+    <div id="main-dashboard">
         <div class="app-container">
             <!-- Sidebar / Config panel -->
             <aside class="sidebar-panel">

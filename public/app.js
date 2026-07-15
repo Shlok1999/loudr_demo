@@ -1,3 +1,26 @@
+// Intercept all fetch requests to automatically attach the Authorization token
+const originalFetch = window.fetch;
+window.fetch = function (url, options = {}) {
+    const token = localStorage.getItem("loudr_token");
+    if (token) {
+        options.headers = options.headers || {};
+        if (options.headers instanceof Headers) {
+            options.headers.set("Authorization", `Bearer ${token}`);
+        } else if (Array.isArray(options.headers)) {
+            const hasAuth = options.headers.some(h => h[0].toLowerCase() === "authorization");
+            if (!hasAuth) {
+                options.headers.push(["Authorization", `Bearer ${token}`]);
+            }
+        } else {
+            const hasAuth = Object.keys(options.headers).some(k => k.toLowerCase() === "authorization");
+            if (!hasAuth) {
+                options.headers["Authorization"] = `Bearer ${token}`;
+            }
+        }
+    }
+    return originalFetch(url, options);
+};
+
 // Base API URL config
 const API_BASE_URL = `${window.location.origin}/instagram`;
 
@@ -731,100 +754,17 @@ function retryGrowthPlan() {
 }
 
 // --- Authentication Flow ---
-async function checkAuth() {
-    const token = localStorage.getItem("loudr_access_token") || "";
-    
-    try {
-        const response = await fetch(`${window.location.origin}/instagram/verify-auth`, {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                "x-access-token": token
-            }
-        });
-        
-        if (response.ok) {
-            // Authorized or no password configured on the backend
-            document.getElementById("login-screen").classList.add("hidden");
-            document.getElementById("main-dashboard").classList.remove("hidden");
-        } else {
-            // Unauthorized
-            localStorage.removeItem("loudr_access_token");
-            document.getElementById("main-dashboard").classList.add("hidden");
-            document.getElementById("login-screen").classList.remove("hidden");
-        }
-    } catch (err) {
-        console.error("Auth check failed:", err);
-        document.getElementById("main-dashboard").classList.add("hidden");
-        document.getElementById("login-screen").classList.remove("hidden");
-    }
-}
-
-async function handleLoginSubmit(event) {
-    event.preventDefault();
-    const passwordInput = document.getElementById("login-password");
-    const errorMsg = document.getElementById("login-error-msg");
-    const errorText = document.getElementById("login-error-text");
-    const submitBtn = document.getElementById("login-submit-btn");
-    const loader = document.getElementById("login-btn-loader");
-    
-    const password = passwordInput.value.trim();
-    if (!password) return;
-    
-    errorMsg.classList.add("hidden");
-    submitBtn.disabled = true;
-    loader.classList.remove("hidden");
-    
-    try {
-        const response = await fetch(`${window.location.origin}/instagram/verify-auth`, {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                "x-access-token": password
-            }
-        });
-        
-        if (response.ok) {
-            localStorage.setItem("loudr_access_token", password);
-            passwordInput.value = "";
-            document.getElementById("login-screen").classList.add("hidden");
-            document.getElementById("main-dashboard").classList.remove("hidden");
-        } else {
-            let errMsg = "Access Denied: Invalid Password";
-            try {
-                const data = await response.json();
-                if (data.error) errMsg = data.error;
-            } catch (e) {}
-            errorText.textContent = errMsg;
-            errorMsg.classList.remove("hidden");
-        }
-    } catch (err) {
-        console.error("Login request failed:", err);
-        errorText.textContent = "Connection error. Please try again.";
-        errorMsg.classList.remove("hidden");
-    } finally {
-        submitBtn.disabled = false;
-        loader.classList.add("hidden");
+function checkAuth() {
+    const token = localStorage.getItem("loudr_token");
+    if (!token) {
+        window.location.href = "auth.html";
     }
 }
 
 function handleLogout() {
-    localStorage.removeItem("loudr_access_token");
-    window.location.reload();
-}
-
-function toggleLoginPasswordVisible() {
-    const pwdInput = document.getElementById("login-password");
-    const icon = document.getElementById("toggle-login-pwd");
-    if (pwdInput.type === "password") {
-        pwdInput.type = "text";
-        icon.classList.remove("fa-eye-slash");
-        icon.classList.add("fa-eye");
-    } else {
-        pwdInput.type = "password";
-        icon.classList.remove("fa-eye");
-        icon.classList.add("fa-eye-slash");
-    }
+    localStorage.removeItem("loudr_token");
+    localStorage.removeItem("loudr_user");
+    window.location.href = "auth.html";
 }
 
 // Call checkAuth on DOM load
