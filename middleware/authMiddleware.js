@@ -9,7 +9,7 @@ module.exports = (req, res, next) => {
     }
 
     // Allow bypassing authentication specifically for the image proxy route
-    if (req.path === "/proxy/image") {
+    if (req.path.startsWith("/proxy/image")) {
         return next();
     }
 
