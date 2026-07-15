@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Loudr Instagram Web Scraper - Premium Dashboard</title>
+    <meta name="description"
+        content="A premium, fast, and unauthenticated Instagram profile and post scraper dashboard. View user details, posts, and post comments.">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="style.css">
+    <!-- FontAwesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body>
+    <!-- Background elements for aesthetic gradients -->
+    <div class="bg-glow bg-glow-1"></div>
+    <div class="bg-glow bg-glow-2"></div>
+
+    <div class="app-container">
+        <!-- Sidebar / Config panel -->
+        <aside class="sidebar-panel">
+            <div class="brand">
+                <i class="fa-solid fa-bolt brand-icon"></i>
+                <h1 class="brand-title">Loudr.io</h1>
+            </div>
+
+            <p class="brand-subtitle">Instagram Scraper Hub</p>
+
+            <!-- Sidebar Navigation Tabs -->
+            <div class="sidebar-tabs">
+                <button class="sidebar-tab active" id="tab-search" onclick="switchSidebarTab('search')">
+                    <i class="fa-solid fa-magnifying-glass"></i> Configure
+                </button>
+                <button class="sidebar-tab" id="tab-summary" onclick="switchSidebarTab('summary')">
+                    <i class="fa-solid fa-chart-line"></i> Summary
+                </button>
+                <button class="sidebar-tab" id="tab-growth" onclick="switchSidebarTab('growth')">
+                    <i class="fa-solid fa-chart-simple"></i> Growth
+                </button>
+            </div>
+
+            <!-- Sidebar Panels Container -->
+            <div class="sidebar-panels">
+                <!-- Search & Scrape Panel -->
+                <div id="panel-search" class="sidebar-panel-content">
+                    <form id="scraper-form" class="config-form" onsubmit="handleScrape(event)">
+                        <div class="input-group">
+                            <label for="username-input" class="field-label">Instagram Username</label>
+                            <div class="input-wrapper">
+                                <i class="fa-brands fa-instagram field-icon"></i>
+                                <input type="text" id="username-input" class="text-input" placeholder="e.g., natgeo" required>
+                            </div>
+                        </div>
+
+                        <div class="input-group">
+                            <label for="session-input" class="field-label">
+                                Session ID (Optional)
+                                <span class="tooltip-trigger" onclick="toggleTooltip(event)">
+                                    <i class="fa-solid fa-circle-question"></i>
+                                </span>
+                                <div id="session-tooltip" class="tooltip-content hidden">
+                                    <p><strong>How to get Session ID:</strong></p>
+                                    <ol>
+                                        <li>Log in to instagram.com in browser.</li>
+                                        <li>Press F12 / Inspect -> Application -> Cookies.</li>
+                                        <li>Select instagram.com and copy the <strong>sessionid</strong> cookie value.</li>
+                                    </ol>
+                                    <p class="tooltip-warning"><i class="fa-solid fa-triangle-exclamation"></i> Required to view
+                                        comments.</p>
+                                </div>
+                            </label>
+                            <div class="input-wrapper">
+                                <i class="fa-solid fa-key field-icon"></i>
+                                <input type="password" id="session-input" class="text-input"
+                                    placeholder="Paste sessionid here...">
+                            </div>
+                        </div>
+
+                        <button type="submit" id="submit-btn" class="submit-button">
+                            <span>Fetch Details</span>
+                            <i class="fa-solid fa-arrow-right-long btn-arrow"></i>
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Gemini Summary Panel -->
+                <div id="panel-summary" class="sidebar-panel-content hidden">
+                    <!-- Empty State -->
+                    <div id="summary-empty" class="summary-state-view">
+                        <i class="fa-solid fa-chart-bar summary-state-icon"></i>
+                        <p>No profile scraped yet. Scrape an account first to see insights.</p>
+                    </div>
+
+                    <!-- Loading State -->
+                    <div id="summary-loading" class="summary-state-view hidden">
+                        <div class="loader-spinner-small"></div>
+                        <p>Generating Gemini performance report...</p>
+                    </div>
+
+                    <!-- Error State -->
+                    <div id="summary-error" class="summary-state-view hidden">
+                        <i class="fa-solid fa-triangle-exclamation error-icon"></i>
+                        <p id="summary-error-text">Failed to generate summary.</p>
+                        <button class="retry-btn" onclick="retrySummary()">Generate Summary</button>
+                    </div>
+
+                    <!-- Content State -->
+                    <div id="summary-content" class="summary-content-view hidden">
+                        <!-- Mini Stats Overview -->
+                        <div class="summary-mini-stats">
+                            <div class="mini-stat-card">
+                                <span class="mini-stat-val" id="mini-avg-likes">0</span>
+                                <span class="mini-stat-lbl">Avg Likes</span>
+                            </div>
+                            <div class="mini-stat-card">
+                                <span class="mini-stat-val" id="mini-avg-comments">0</span>
+                                <span class="mini-stat-lbl">Avg Comments</span>
+                            </div>
+                        </div>
+
+                        <!-- AI Analysis -->
+                        <div class="summary-text-container">
+                            <h3 class="summary-title"><i class="fa-solid fa-wand-magic-sparkles"></i> AI Performance Analysis</h3>
+                            <div id="summary-ai-output" class="summary-ai-output">
+                                <!-- parsed markdown text -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Gemini Growth Agent Panel -->
+                <div id="panel-growth" class="sidebar-panel-content hidden">
+                    <!-- Empty State -->
+                    <div id="growth-empty" class="summary-state-view">
+                        <i class="fa-solid fa-chart-simple summary-state-icon"></i>
+                        <p>No growth analysis generated. Scrape an account first to plan growth.</p>
+                    </div>
+
+                    <!-- Loading State -->
+                    <div id="growth-loading" class="summary-state-view hidden">
+                        <div class="loader-spinner-small"></div>
+                        <p>Agent is planning structural growth strategy...</p>
+                    </div>
+
+                    <!-- Error State -->
+                    <div id="growth-error" class="summary-state-view hidden">
+                        <i class="fa-solid fa-triangle-exclamation error-icon"></i>
+                        <p id="growth-error-text">Failed to generate growth plan.</p>
+                        <button class="retry-btn" onclick="retryGrowthPlan()">Plan Growth</button>
+                    </div>
+
+                    <!-- Content State -->
+                    <div id="growth-content" class="growth-content-view hidden">
+                        <!-- Growth Diagnosis Card -->
+                        <div class="growth-diagnosis-card">
+                            <div class="bottleneck-header">
+                                <i class="fa-solid fa-triangle-exclamation warning-icon"></i>
+                                <span>Core Bottleneck</span>
+                            </div>
+                            <p class="bottleneck-text" id="growth-bottleneck"></p>
+                            
+                            <div class="diagnosis-meta">
+                                <h5>Strengths</h5>
+                                <ul id="growth-strengths" class="growth-list"></ul>
+                                <h5>Niche Positioning</h5>
+                                <p id="growth-positioning" class="growth-meta-text"></p>
+                            </div>
+                        </div>
+
+                        <!-- Weekly Objectives -->
+                        <div class="growth-section">
+                            <h4 class="growth-section-title"><i class="fa-solid fa-bullseye"></i> Weekly Objectives</h4>
+                            <div id="growth-objectives" class="growth-objectives-list">
+                                <!-- Objectives injected here -->
+                            </div>
+                        </div>
+
+                        <!-- Content Calendar Schedule -->
+                        <div class="growth-section">
+                            <h4 class="growth-section-title"><i class="fa-solid fa-calendar-days"></i> Content Schedule</h4>
+                            <div id="growth-calendar" class="growth-calendar-list">
+                                <!-- Daily schedule cards injected here -->
+                            </div>
+                        </div>
+
+                        <!-- Tactical Pivots -->
+                        <div class="growth-section" style="margin-bottom: 20px;">
+                            <h4 class="growth-section-title"><i class="fa-solid fa-arrows-spin"></i> Tactical Pivots</h4>
+                            <ul id="growth-pivots" class="growth-list"></ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sidebar-footer">
+                <p>Status: <span class="status-indicator online"></span> API Server Active</p>
+            </div>
+        </aside>
+
+        <!-- Main Dashboard View -->
+        <main class="main-content">
+            <!-- Hero state / Initial landing -->
+            <section id="landing-state" class="center-state">
+                <div class="landing-card">
+                    <i class="fa-solid fa-wand-magic-sparkles landing-icon"></i>
+                    <h2>Explore Public Profiles Instantly</h2>
+                    <p>Enter any public Instagram username in the sidebar to fetch metadata, biography, follow counts,
+                        and recent media posts. To extract user comments on posts, provide a session cookie.</p>
+                </div>
+            </section>
+
+            <!-- Loading Spinner State -->
+            <section id="loading-state" class="center-state hidden">
+                <div class="loader-container">
+                    <div class="premium-spinner"></div>
+                    <h3>Retrieving Instagram Data</h3>
+                    <p>Contacting Instagram API servers, please wait...</p>
+                </div>
+            </section>
+
+            <!-- Error State -->
+            <section id="error-state" class="center-state hidden">
+                <div class="error-card">
+                    <i class="fa-solid fa-circle-xmark error-icon"></i>
+                    <h2>Scraping Request Failed</h2>
+                    <p id="error-message">Error message placeholder</p>
+                    <button class="retry-btn" onclick="retryFetch()">Try Again</button>
+                </div>
+            </section>
+
+            <!-- Loaded Dashboard State -->
+            <section id="dashboard-state" class="dashboard-view hidden">
+                <!-- User Profile Header -->
+                <header class="profile-card">
+                    <div class="profile-avatar-wrapper">
+                        <img id="profile-pic" src="" alt="Profile picture" class="profile-avatar">
+                        <div class="verified-badge hidden" id="profile-verified">
+                            <i class="fa-solid fa-circle-check"></i>
+                        </div>
+                    </div>
+                    <div class="profile-details">
+                        <div class="profile-meta-top">
+                            <h2 class="profile-name" id="profile-fullname">Name</h2>
+                            <span class="profile-handle" id="profile-username">@username</span>
+                        </div>
+                        <p class="profile-bio" id="profile-bio">Biography text goes here...</p>
+
+                        <div class="profile-links-list" id="profile-links">
+                            <!-- Links will be added here -->
+                        </div>
+                    </div>
+                </header>
+
+                <!-- Stats Counters Grid -->
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <i class="fa-solid fa-images stat-icon icon-posts"></i>
+                        <div class="stat-info">
+                            <span class="stat-value" id="stat-posts">0</span>
+                            <span class="stat-label">Total Posts</span>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <i class="fa-solid fa-users stat-icon icon-followers"></i>
+                        <div class="stat-info">
+                            <span class="stat-value" id="stat-followers">0</span>
+                            <span class="stat-label">Followers</span>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <i class="fa-solid fa-user-plus stat-icon icon-following"></i>
+                        <div class="stat-info">
+                            <span class="stat-value" id="stat-following">0</span>
+                            <span class="stat-label">Following</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Media Section Header -->
+                <div class="section-header">
+                    <h3 class="section-title"><i class="fa-solid fa-table-cells"></i> Recent Timeline Posts</h3>
+                    <p class="section-subtitle" id="posts-count-subtitle">Showing latest posts</p>
+                </div>
+
+                <!-- Posts Grid Layout -->
+                <div class="posts-grid" id="posts-container">
+                    <!-- Post cards will be injected dynamically -->
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Modal/Drawer Overlay for Comments -->
+    <div id="comments-drawer" class="drawer-overlay hidden" onclick="closeCommentsDrawer(event)">
+        <div class="drawer-panel" onclick="event.stopPropagation()">
+            <header class="drawer-header">
+                <div class="drawer-header-left">
+                    <h3>Comments</h3>
+                    <span class="comment-count-badge" id="comment-drawer-count">0</span>
+                </div>
+                <button class="close-drawer-btn" onclick="hideCommentsDrawer()">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </header>
+
+            <!-- Comments Content View -->
+            <div class="drawer-content">
+                <!-- Fetching loading state -->
+                <div id="comments-loading" class="drawer-loader hidden">
+                    <div class="loader-spinner-small"></div>
+                    <p>Loading post comments...</p>
+                </div>
+
+                <!-- Error comments state -->
+                <div id="comments-error" class="drawer-error hidden">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                    <p id="comments-error-msg">Error loading comments. Ensure you provided a valid Session ID.</p>
+                </div>
+
+                <!-- Comments list -->
+                <div id="comments-list" class="comments-list">
+                    <!-- Comment items injected here -->
+                </div>
+
+                <!-- No comments state -->
+                <div id="comments-empty" class="drawer-empty hidden">
+                    <i class="fa-regular fa-comment-dots"></i>
+                    <p>No comments on this post yet.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Script -->
+    <script src="app.js"></script>
+</body>
+
+</html>
