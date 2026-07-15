@@ -41,7 +41,7 @@ exports.profile = async (req, res) => {
         res.json(data);
     } catch (err) {
         res.status(500).json({
-            error: err.message
+            error: err.message || err
         });
     }
 };
@@ -62,7 +62,7 @@ exports.posts = async (req, res) => {
         res.json(data);
     } catch (err) {
         res.status(500).json({
-            error: err.message
+            error: err.message || err
         });
     }
 };
@@ -85,7 +85,7 @@ exports.comments = async (req, res) => {
         res.json(data);
     } catch (err) {
         res.status(500).json({
-            error: err.message
+            error: err.message || err
         });
     }
 };
@@ -244,7 +244,7 @@ Provide exactly 3 actionable, highly specific recommendations for @${username} t
 
     } catch (err) {
         console.error("Summarize Error:", err);
-        res.status(500).json({ error: err.message });
+        res.status(500).json({ error: err.message || err });
     }
 };
 
@@ -458,6 +458,6 @@ Generate the weekly growth plan JSON. Make the content calendar topics and hooks
 
     } catch (err) {
         console.error("Plan Growth Error:", err);
-        res.status(500).json({ error: err.message });
+        res.status(500).json({ error: err.message || err });
     }
 };

@@ -116,23 +116,34 @@ async function handleScrape(event) {
         
         console.log(`Fetching profile: ${profileUrl}`);
         const profileResponse = await fetch(profileUrl, { headers });
-        const profileData = await profileResponse.json();
-
-        if (profileData.error) {
-            throw new Error(profileData.error);
+        if (!profileResponse.ok) {
+            let errMsg = `Failed to fetch profile (Status: ${profileResponse.status})`;
+            try {
+                const errData = await profileResponse.json();
+                if (errData && errData.error) {
+                    errMsg = errData.error;
+                }
+            } catch (e) {}
+            throw new Error(errMsg);
         }
-
+        const profileData = await profileResponse.json();
         const user = profileData.graphql.user;
         
         // Fetch Posts Feed
         const postsUrl = `${API_BASE_URL}/${username}/posts${queryParams}`;
         console.log(`Fetching posts: ${postsUrl}`);
         const postsResponse = await fetch(postsUrl, { headers });
-        const postsData = await postsResponse.json();
-
-        if (postsData.error) {
-            throw new Error(postsData.error);
+        if (!postsResponse.ok) {
+            let errMsg = `Failed to fetch posts (Status: ${postsResponse.status})`;
+            try {
+                const errData = await postsResponse.json();
+                if (errData && errData.error) {
+                    errMsg = errData.error;
+                }
+            } catch (e) {}
+            throw new Error(errMsg);
         }
+        const postsData = await postsResponse.json();
 
         // Render Profile details
         profilePic.src = `${API_BASE_URL}/proxy/image?url=${encodeURIComponent(user.profile_pic_url_hd || user.profile_pic_url)}`;
@@ -251,7 +262,18 @@ async function handleScrape(event) {
         transitionState("dashboard");
     } catch (err) {
         console.error("Scrape Error:", err);
-        errorMessage.textContent = err.message || "An unexpected request error occurred.";
+        let msg = err.message || "An unexpected request error occurred.";
+        
+        if (msg.toLowerCase().includes("data") || msg.toLowerCase().includes("content type") || msg.toLowerCase().includes("403") || msg.toLowerCase().includes("302")) {
+            msg += `<br><br><div style="font-size: 12px; background: rgba(245, 158, 11, 0.08); border-left: 3px solid #f59e0b; padding: 12px; border-radius: 4px; margin-top: 12px; text-align: left; color: var(--text-muted); line-height: 1.4;">
+                <strong><i class="fa-solid fa-circle-info" style="color: #f59e0b; margin-right: 6px;"></i>Cloud Scrape Note:</strong><br>
+                Since this app is hosted on Render, Instagram blocks unauthenticated datacenter requests. Please enter a valid <strong>Session ID</strong> in the sidebar configuration and try again.
+            </div>`;
+            errorMessage.innerHTML = msg;
+        } else {
+            errorMessage.textContent = msg;
+        }
+        
         transitionState("error");
     }
 }
