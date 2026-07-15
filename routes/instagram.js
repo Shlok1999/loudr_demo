@@ -1,21 +1,6 @@
 const router = require("express").Router();
 const controller = require("../controllers/instagramController");
 
-// Authentication middleware
-const authenticate = (req, res, next) => {
-    const serverPassword = process.env.ACCESS_PASSWORD;
-    if (!serverPassword) {
-        return next();
-    }
-    const userPassword = req.headers['x-access-token'] || req.query.accesstoken;
-    if (userPassword === serverPassword) {
-        return next();
-    }
-    return res.status(401).json({
-        error: "Access Denied: Invalid Access Password. Please enter the correct password in the sidebar."
-    });
-};
-
 // Memory-based Rate Limiter (3 profiles per 10 minutes)
 const rateLimitCache = {};
 
@@ -46,12 +31,12 @@ const rateLimiter = (req, res, next) => {
 };
 
 router.get("/proxy/image", controller.proxyImage);
-router.get("/:username", authenticate, rateLimiter, controller.profile);
-router.get("/:username/posts", authenticate, controller.posts);
-router.get("/post/:shortcode/comments", authenticate, controller.comments);
-router.post("/summarize", authenticate, controller.summarize);
-router.post("/plan-growth", authenticate, controller.planGrowth);
-router.post("/verify-auth", authenticate, (req, res) => {
+router.get("/:username", rateLimiter, controller.profile);
+router.get("/:username/posts", controller.posts);
+router.get("/post/:shortcode/comments", controller.comments);
+router.post("/summarize", controller.summarize);
+router.post("/plan-growth", controller.planGrowth);
+router.post("/verify-auth", (req, res) => {
     res.json({ success: true });
 });
 
