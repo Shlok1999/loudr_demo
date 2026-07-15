@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Loudr Instagram Web Scraper - Authentication</title>
+    <meta name="description" content="Secure login and registration screen for Loudr.io Instagram Scraper.">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="style.css">
+    <!-- FontAwesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        /* Auth Screen specific styles */
+        .auth-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+            width: 100%;
+        }
+
+        .auth-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-glass);
+            border-radius: 24px;
+            padding: 40px;
+            width: 100%;
+            max-width: 440px;
+            backdrop-filter: blur(25px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+            animation: floatIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        .auth-brand {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .auth-tabs {
+            display: flex;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-glass);
+            border-radius: 12px;
+            padding: 4px;
+            margin-bottom: 30px;
+        }
+
+        .auth-tab {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            padding: 10px;
+            font-family: var(--font-outfit);
+            font-weight: 600;
+            font-size: 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: var(--transition-premium);
+        }
+
+        .auth-tab.active {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
+            color: #ffffff;
+            box-shadow: 0 4px 12px var(--primary-glow);
+        }
+
+        .auth-form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .auth-error-banner {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            border-radius: 12px;
+            padding: 12px 16px;
+            color: #f87171;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 20px;
+            line-height: 1.4;
+        }
+
+        .auth-switch-prompt {
+            text-align: center;
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-top: 24px;
+        }
+
+        .auth-switch-link {
+            color: var(--primary);
+            text-decoration: none;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition-premium);
+        }
+
+        .auth-switch-link:hover {
+            color: var(--accent);
+            text-decoration: underline;
+        }
+        
+        .mock-badge {
+            background: rgba(245, 158, 11, 0.15);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+            color: #fbbf24;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 20px;
+            text-align: center;
+            margin-bottom: 20px;
+            display: inline-block;
+        }
+    </style>
+</head>
+<body>
+    <!-- Background elements for aesthetic gradients -->
+    <div class="bg-glow bg-glow-1"></div>
+    <div class="bg-glow bg-glow-2"></div>
+
+    <div class="auth-container">
+        <div class="auth-card">
+            <!-- Brand header -->
+            <div class="auth-brand">
+                <i class="fa-solid fa-bolt brand-icon" style="font-size: 32px;"></i>
+                <h1 class="brand-title" style="font-size: 32px;">Loudr.io</h1>
+            </div>
+
+            <div id="mock-warning" class="mock-badge hidden">
+                <i class="fa-solid fa-triangle-exclamation"></i> Mock Firebase Sandbox Active
+            </div>
+
+            <!-- Login/Signup tabs -->
+            <div class="auth-tabs">
+                <button id="tab-login" class="auth-tab active" onclick="switchTab('login')">Login</button>
+                <button id="tab-signup" class="auth-tab" onclick="switchTab('signup')">Sign Up</button>
+            </div>
+
+            <!-- Error banner -->
+            <div id="auth-error" class="auth-error-banner hidden">
+                <i class="fa-solid fa-circle-exclamation"></i>
+                <span id="auth-error-msg">Incorrect credentials or network error.</span>
+            </div>
+
+            <!-- Authentication Form -->
+            <form id="auth-form" onsubmit="handleSubmit(event)">
+                <div class="auth-form-group">
+                    <!-- Name Input (Signup only) -->
+                    <div class="input-group hidden" id="group-name">
+                        <label for="name-input" class="field-label">Full Name</label>
+                        <div class="input-wrapper">
+                            <i class="fa-solid fa-user field-icon"></i>
+                            <input type="text" id="name-input" class="text-input" placeholder="e.g. John Doe">
+                        </div>
+                    </div>
+
+                    <!-- Email Input -->
+                    <div class="input-group">
+                        <label for="email-input" class="field-label">Email Address</label>
+                        <div class="input-wrapper">
+                            <i class="fa-solid fa-envelope field-icon"></i>
+                            <input type="email" id="email-input" class="text-input" placeholder="e.g. john@example.com" required>
+                        </div>
+                    </div>
+
+                    <!-- Password Input -->
+                    <div class="input-group">
+                        <label for="password-input" class="field-label">Password</label>
+                        <div class="input-wrapper">
+                            <i class="fa-solid fa-lock field-icon"></i>
+                            <input type="password" id="password-input" class="text-input" placeholder="Min. 6 characters" required>
+                        </div>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <button type="submit" id="auth-submit-btn" class="submit-button">
+                        <span id="auth-submit-text">Log In</span>
+                        <i class="fa-solid fa-arrow-right-long btn-arrow"></i>
+                    </button>
+                </div>
+            </form>
+
+            <!-- Switch auth state prompt -->
+            <p class="auth-switch-prompt" id="switch-prompt">
+                Don't have an account? <span class="auth-switch-link" onclick="switchTab('signup')">Register</span>
+            </p>
+        </div>
+    </div>
+
+    <!-- Firebase v10 JS SDK scripts -->
+    <script type="module" src="auth.js"></script>
+</body>
+</html>
