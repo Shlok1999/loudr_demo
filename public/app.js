@@ -4,6 +4,7 @@ const API_BASE_URL = `${window.location.origin}/instagram`;
 // DOM Element Selectors
 const usernameInput = document.getElementById("username-input");
 const sessionInput = document.getElementById("session-input");
+const accessInput = document.getElementById("access-input");
 const submitBtn = document.getElementById("submit-btn");
 
 const landingState = document.getElementById("landing-state");
@@ -103,10 +104,15 @@ async function handleScrape(event) {
     currentScrapedUser = username;
     transitionState("loading");
     
-    // Setup Headers for sessionid
+    const accessToken = accessInput.value.trim();
+    
+    // Setup Headers
     const headers = {};
     if (session) {
         headers["x-session-id"] = session;
+    }
+    if (accessToken) {
+        headers["x-access-token"] = accessToken;
     }
 
     try {
@@ -310,8 +316,27 @@ async function showComments(shortcode, count) {
         const queryParams = `?sessionid=${encodeURIComponent(session)}&count=50`;
         const commentsUrl = `${API_BASE_URL}/post/${shortcode}/comments${queryParams}`;
         
+        const accessToken = accessInput.value.trim();
+        const headers = {};
+        if (session) {
+            headers["x-session-id"] = session;
+        }
+        if (accessToken) {
+            headers["x-access-token"] = accessToken;
+        }
+        
         console.log(`Fetching comments: ${commentsUrl}`);
-        const response = await fetch(commentsUrl);
+        const response = await fetch(commentsUrl, { headers });
+        if (!response.ok) {
+            let errMsg = `Failed to fetch comments (Status: ${response.status})`;
+            try {
+                const errData = await response.json();
+                if (errData && errData.error) {
+                    errMsg = errData.error;
+                }
+            } catch (e) {}
+            throw new Error(errMsg);
+        }
         const commentsData = await response.json();
 
         commentsLoading.classList.add("hidden");
@@ -444,11 +469,17 @@ async function generatePerformanceSummary(username, userStats, postsData) {
     contentView.classList.add("hidden");
 
     try {
+        const accessToken = accessInput.value.trim();
+        const headers = {
+            "Content-Type": "application/json"
+        };
+        if (accessToken) {
+            headers["x-access-token"] = accessToken;
+        }
+
         const response = await fetch(`${window.location.origin}/instagram/summarize`, {
             method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
+            headers,
             body: JSON.stringify({
                 username,
                 stats: userStats,
@@ -564,11 +595,17 @@ async function generateGrowthPlan(username, userStats, postsData) {
     contentView.classList.add("hidden");
 
     try {
+        const accessToken = accessInput.value.trim();
+        const headers = {
+            "Content-Type": "application/json"
+        };
+        if (accessToken) {
+            headers["x-access-token"] = accessToken;
+        }
+
         const response = await fetch(`${window.location.origin}/instagram/plan-growth`, {
             method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
+            headers,
             body: JSON.stringify({
                 username,
                 stats: userStats,
