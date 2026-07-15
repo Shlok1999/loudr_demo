@@ -238,7 +238,7 @@ Provide exactly 3 actionable, highly specific recommendations for @${username} t
             const summaryText = resData.candidates[0].content.parts[0].text;
             return res.json({ summary: summaryText });
         } else {
-            console.error("Unexpected Gemini API response structure:", resData);
+            console.error("Unexpected Gemini API response structure:", JSON.stringify(resData, null, 2));
             return res.status(502).json({ error: "Failed to parse content from Gemini API." });
         }
 
@@ -452,7 +452,7 @@ Generate the weekly growth plan JSON. Make the content calendar topics and hooks
             }
             return res.json(planJson);
         } else {
-            console.error("Unexpected Gemini API response structure:", resData);
+            console.error("Unexpected Gemini API response structure:", JSON.stringify(resData, null, 2));
             return res.status(502).json({ error: "Failed to parse content from Gemini API." });
         }
 

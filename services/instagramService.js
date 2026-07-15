@@ -1,18 +1,20 @@
 const Instagram = require("../build/index.js");
 
 exports.getProfile = async (username, options = {}) => {
-    // Avoid passing session cookie to web_profile_info as Instagram blocks timeline media when sessionid is sent standalone
     const fetchOptions = { ...options };
-    delete fetchOptions.session;
+    if (!fetchOptions.session) {
+        delete fetchOptions.session;
+    }
     
     const profile = await Instagram.getUserMeta(username, fetchOptions);
     return profile;
 };
 
 exports.getPosts = async (username, options = {}) => {
-    // Avoid passing session cookie to web_profile_info as Instagram blocks timeline media when sessionid is sent standalone
     const fetchOptions = { ...options };
-    delete fetchOptions.session;
+    if (!fetchOptions.session) {
+        delete fetchOptions.session;
+    }
     
     const profile = await Instagram.getUserMeta(username, fetchOptions);
     if (profile && profile.graphql && profile.graphql.user && profile.graphql.user.edge_owner_to_timeline_media) {
