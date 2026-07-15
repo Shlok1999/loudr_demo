@@ -51,5 +51,8 @@ router.get("/:username/posts", authenticate, controller.posts);
 router.get("/post/:shortcode/comments", authenticate, controller.comments);
 router.post("/summarize", authenticate, controller.summarize);
 router.post("/plan-growth", authenticate, controller.planGrowth);
+router.post("/verify-auth", authenticate, (req, res) => {
+    res.json({ success: true });
+});
 
 module.exports = router;

@@ -4,7 +4,6 @@ const API_BASE_URL = `${window.location.origin}/instagram`;
 // DOM Element Selectors
 const usernameInput = document.getElementById("username-input");
 const sessionInput = document.getElementById("session-input");
-const accessInput = document.getElementById("access-input");
 const submitBtn = document.getElementById("submit-btn");
 
 const landingState = document.getElementById("landing-state");
@@ -104,7 +103,7 @@ async function handleScrape(event) {
     currentScrapedUser = username;
     transitionState("loading");
     
-    const accessToken = accessInput.value.trim();
+    const accessToken = localStorage.getItem("loudr_access_token") || "";
     
     // Setup Headers
     const headers = {};
@@ -123,6 +122,11 @@ async function handleScrape(event) {
         console.log(`Fetching profile: ${profileUrl}`);
         const profileResponse = await fetch(profileUrl, { headers });
         if (!profileResponse.ok) {
+            if (profileResponse.status === 401) {
+                localStorage.removeItem("loudr_access_token");
+                window.location.reload();
+                return;
+            }
             let errMsg = `Failed to fetch profile (Status: ${profileResponse.status})`;
             try {
                 const errData = await profileResponse.json();
@@ -140,6 +144,11 @@ async function handleScrape(event) {
         console.log(`Fetching posts: ${postsUrl}`);
         const postsResponse = await fetch(postsUrl, { headers });
         if (!postsResponse.ok) {
+            if (postsResponse.status === 401) {
+                localStorage.removeItem("loudr_access_token");
+                window.location.reload();
+                return;
+            }
             let errMsg = `Failed to fetch posts (Status: ${postsResponse.status})`;
             try {
                 const errData = await postsResponse.json();
@@ -316,7 +325,7 @@ async function showComments(shortcode, count) {
         const queryParams = `?sessionid=${encodeURIComponent(session)}&count=50`;
         const commentsUrl = `${API_BASE_URL}/post/${shortcode}/comments${queryParams}`;
         
-        const accessToken = accessInput.value.trim();
+        const accessToken = localStorage.getItem("loudr_access_token") || "";
         const headers = {};
         if (session) {
             headers["x-session-id"] = session;
@@ -328,6 +337,11 @@ async function showComments(shortcode, count) {
         console.log(`Fetching comments: ${commentsUrl}`);
         const response = await fetch(commentsUrl, { headers });
         if (!response.ok) {
+            if (response.status === 401) {
+                localStorage.removeItem("loudr_access_token");
+                window.location.reload();
+                return;
+            }
             let errMsg = `Failed to fetch comments (Status: ${response.status})`;
             try {
                 const errData = await response.json();
@@ -469,7 +483,7 @@ async function generatePerformanceSummary(username, userStats, postsData) {
     contentView.classList.add("hidden");
 
     try {
-        const accessToken = accessInput.value.trim();
+        const accessToken = localStorage.getItem("loudr_access_token") || "";
         const headers = {
             "Content-Type": "application/json"
         };
@@ -492,6 +506,11 @@ async function generatePerformanceSummary(username, userStats, postsData) {
         loadingView.classList.add("hidden");
 
         if (!response.ok || data.error) {
+            if (response.status === 401) {
+                localStorage.removeItem("loudr_access_token");
+                window.location.reload();
+                return;
+            }
             throw new Error(data.error || `Server returned status code ${response.status}`);
         }
 
@@ -595,7 +614,7 @@ async function generateGrowthPlan(username, userStats, postsData) {
     contentView.classList.add("hidden");
 
     try {
-        const accessToken = accessInput.value.trim();
+        const accessToken = localStorage.getItem("loudr_access_token") || "";
         const headers = {
             "Content-Type": "application/json"
         };
@@ -618,6 +637,11 @@ async function generateGrowthPlan(username, userStats, postsData) {
         loadingView.classList.add("hidden");
 
         if (!response.ok || data.error) {
+            if (response.status === 401) {
+                localStorage.removeItem("loudr_access_token");
+                window.location.reload();
+                return;
+            }
             throw new Error(data.error || `Server returned status code ${response.status}`);
         }
 
@@ -705,3 +729,103 @@ function retryGrowthPlan() {
         generateGrowthPlan(lastScrapedUsername, lastScrapedUserStats, lastScrapedPosts);
     }
 }
+
+// --- Authentication Flow ---
+async function checkAuth() {
+    const token = localStorage.getItem("loudr_access_token") || "";
+    
+    try {
+        const response = await fetch(`${window.location.origin}/instagram/verify-auth`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "x-access-token": token
+            }
+        });
+        
+        if (response.ok) {
+            // Authorized or no password configured on the backend
+            document.getElementById("login-screen").classList.add("hidden");
+            document.getElementById("main-dashboard").classList.remove("hidden");
+        } else {
+            // Unauthorized
+            localStorage.removeItem("loudr_access_token");
+            document.getElementById("main-dashboard").classList.add("hidden");
+            document.getElementById("login-screen").classList.remove("hidden");
+        }
+    } catch (err) {
+        console.error("Auth check failed:", err);
+        document.getElementById("main-dashboard").classList.add("hidden");
+        document.getElementById("login-screen").classList.remove("hidden");
+    }
+}
+
+async function handleLoginSubmit(event) {
+    event.preventDefault();
+    const passwordInput = document.getElementById("login-password");
+    const errorMsg = document.getElementById("login-error-msg");
+    const errorText = document.getElementById("login-error-text");
+    const submitBtn = document.getElementById("login-submit-btn");
+    const loader = document.getElementById("login-btn-loader");
+    
+    const password = passwordInput.value.trim();
+    if (!password) return;
+    
+    errorMsg.classList.add("hidden");
+    submitBtn.disabled = true;
+    loader.classList.remove("hidden");
+    
+    try {
+        const response = await fetch(`${window.location.origin}/instagram/verify-auth`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "x-access-token": password
+            }
+        });
+        
+        if (response.ok) {
+            localStorage.setItem("loudr_access_token", password);
+            passwordInput.value = "";
+            document.getElementById("login-screen").classList.add("hidden");
+            document.getElementById("main-dashboard").classList.remove("hidden");
+        } else {
+            let errMsg = "Access Denied: Invalid Password";
+            try {
+                const data = await response.json();
+                if (data.error) errMsg = data.error;
+            } catch (e) {}
+            errorText.textContent = errMsg;
+            errorMsg.classList.remove("hidden");
+        }
+    } catch (err) {
+        console.error("Login request failed:", err);
+        errorText.textContent = "Connection error. Please try again.";
+        errorMsg.classList.remove("hidden");
+    } finally {
+        submitBtn.disabled = false;
+        loader.classList.add("hidden");
+    }
+}
+
+function handleLogout() {
+    localStorage.removeItem("loudr_access_token");
+    window.location.reload();
+}
+
+function toggleLoginPasswordVisible() {
+    const pwdInput = document.getElementById("login-password");
+    const icon = document.getElementById("toggle-login-pwd");
+    if (pwdInput.type === "password") {
+        pwdInput.type = "text";
+        icon.classList.remove("fa-eye-slash");
+        icon.classList.add("fa-eye");
+    } else {
+        pwdInput.type = "password";
+        icon.classList.remove("fa-eye");
+        icon.classList.add("fa-eye-slash");
+    }
+}
+
+// Call checkAuth on DOM load
+document.addEventListener("DOMContentLoaded", checkAuth);
